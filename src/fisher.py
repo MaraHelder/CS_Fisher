@@ -272,6 +272,7 @@ def compute_d_Cells(n_points: int,
 def compute_Fisher_matrix(d_Cells: np.ndarray, covariance: np.ndarray):
     """
     Computes the Fisher matrix given C_ell's derivatives and covariance arrays.
+    This assumes independent ell-modes; won't work for mode coupling, cNG, SSC, ...
 
     Args:
         d_Cells (array): The output from ```compute_d_Cells```.
@@ -351,6 +352,7 @@ class fisher_matrix(object):
             self.fisher_matrix = compute_Fisher_matrix(self.d_C_ell, self.data_covariance)
         else:
             self.fisher_matrix = fisher_from_input
+            self.d_C_ell = None
 
         self.construct_parameter_lists()
 
@@ -411,7 +413,8 @@ class fisher_matrix(object):
         ret = self.copy()
         ret.fisher_matrix = self.fisher_matrix[np.ix_(keys_indices, keys_indices)]
         ret.covariance = np.linalg.inv(ret.fisher_matrix)
-        ret.d_C_ell = ret.d_C_ell[:, keys_indices, :]
+        if self.d_C_ell is not None:
+            ret.d_C_ell = ret.d_C_ell[:, keys_indices, :]
 
         # Set "shift" value to None for fixed parameters
         for param_dict in (ret.cosmo_params, ret.astro_params, ret.redshift_params):
@@ -474,7 +477,8 @@ class fisher_matrix(object):
         ret.fisher_matrix = np.linalg.inv(ret.covariance)
 
         param_indices = np.array([list(self.parameters).index(param) for param in parameters])
-        ret.d_C_ell = ret.d_C_ell[:, param_indices, :]
+        if self.d_C_ell is not None:
+            ret.d_C_ell = ret.d_C_ell[:, param_indices, :]
 
         # Mark marginalised parameters as not varied
         for param_dict in (ret.cosmo_params, ret.astro_params, ret.redshift_params):
@@ -501,7 +505,8 @@ class fisher_matrix(object):
         ret.latex_parameters[param_idx] = names_to_latex(param_new)
 
         # Update derivatives according to the jacobian: D_new = D_old * J per ell.
-        ret.d_C_ell = np.einsum('apq,pj->ajq', self.d_C_ell, jacobian)
+        if self.d_C_ell is not None:
+            ret.d_C_ell = np.einsum('apq,pj->ajq', self.d_C_ell, jacobian)
 
         # Replace the old parameter with the new one in the appropriate dictionary
         for param_dict in (ret.cosmo_params, ret.astro_params, ret.redshift_params):
