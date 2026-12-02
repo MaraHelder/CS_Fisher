@@ -19,7 +19,7 @@ cosmology:
     wa: 0
 
 baryons:
-    logT_AGN:
+    logT_AGN: 7.7
 
 IA:
     A_IA: 1
@@ -33,17 +33,17 @@ derivatives:
     validation: [Omega_m, A_s]
     stencil_points: 5
     step_size:
-        Omega_m: 0.01
-        Omega_b:
-        h:
-        A_s:
-        sigma8: 0.05
-        n_s:
-        w0: 0.07
-        wa: 0.3
-        logT_AGN:
-        A_IA: 0.01
-        delta_z: 0.02
+        Omega_m: 0.003
+        Omega_b: 0.002
+        h: 0.002
+        A_s: 0.002
+        n_s: 0.002
+        w0: 0.002
+        wa: 0.002
+        A_IA: 0.002
+        a1h: 0.002
+        logT_AGN: 0.002
+        delta_z: 0.002
 
 ell_binning:
     cosmic_shear:
@@ -51,7 +51,7 @@ ell_binning:
         bin_end: 15001
         N_bins: 20
         ell_min: 100
-        ell_max: 2000
+        ell_max: 3000
 
 forecast:
     fsky: 0.4

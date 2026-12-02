@@ -113,8 +113,12 @@ def get_Pk_of_k_a_IA(cosmo: ccl.Cosmology, a1h: float,
     Returns:
         p_of_k_a (tuple): A tuple containing the P(k,a) for the GI and II term (ccl.pk2d.Pk2D objects) in that order.
     """
-    if a1h is None and (A_IA is not None or a_2 is not None or b_TA is not None):
-        c_1,c_d,c_2 = pt.translate_IA_norm(cosmo, z=z, a1=A_IA, a1delta=b_TA*A_IA, a2=a_2, Om_m2_for_c2 = False)
+    if a1h is None and (A_IA is not None and a_2 is not None or b_TA is not None):
+        if A_IA is None or b_TA is None:
+            a1delta = None
+        else:
+            a1delta = b_TA*A_IA
+        c_1,c_d,c_2 = pt.translate_IA_norm(cosmo, z=z, a1=A_IA, a1delta=a1delta, a2=a_2, Om_m2_for_c2 = False)
         if eta is not None:
             c_1 *= ((1+z)/(1+z0))**eta
         if eta_2 is not None:
