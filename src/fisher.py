@@ -293,11 +293,10 @@ def compute_Fisher_matrix(d_Cells: np.ndarray, covariance: np.ndarray):
 
 class fisher_matrix(object):
 
-    def __init__(self, *, cosmo=None, z=None, dndz=None,
+    def __init__(self, *, cosmo=None, cosmo_config=None, z=None, dndz=None,
                  ell=None, sigma_e=None, n_bar=None, fsky=None,
                  Delta_ell=None, n_points=3,
                  cosmo_params=None, astro_params=None, redshift_params=None,
-                 fisher_from_input=None,
                  IA_params=None):
 
         if IA_params is not None:
@@ -306,6 +305,14 @@ class fisher_matrix(object):
             astro_params = IA_params
 
         self.cosmo = cosmo
+        self.cosmo_config = cosmo_config
+        if cosmo is not None and cosmo_config is not None:
+            warnings.warn('cosmo and cosmo_config were both provided. Using cosmo and neglecting cosmo_config.')
+            self.cosmo_config = None
+        if self.cosmo_config is None:
+            self.cosmo_config = self.cosmo.to_dict()
+        else:
+            self.cosmo = ccl.Cosmology(**self.cosmo_config)
         self.z = z
         self.dndz = dndz
         self.ell = ell
@@ -317,7 +324,6 @@ class fisher_matrix(object):
         self.cosmo_params = cosmo_params
         self.astro_params = astro_params
         self.redshift_params = redshift_params
-        self.fisher_from_input = fisher_from_input
 
         if cosmo_params is None:
             self.cosmo_params = {'name': [], 'fiducial': [], 'shift': []}
@@ -338,21 +344,17 @@ class fisher_matrix(object):
             if 'shift' not in param_dict:
                 param_dict['shift'] = [-1.]*len(param_dict['name'])
 
-        if fisher_from_input is None:
-            self.C_ell = get_Cell_data_vector(self.cosmo, self.z, self.dndz, self.A_IA, self.eta, ell=self.ell)
-            self.data_covariance = get_covariance(self.ell, self.C_ell,
-                                                  self.n_bar, self.sigma_e,
-                                                  f_sky=self.fsky, Delta_ell=self.Delta_ell)
-            self.SNR = compute_SNR(self.C_ell, self.data_covariance)
-            self.d_C_ell = compute_d_Cells(n_points=self.n_points,
-                                           cosmo_params=self.cosmo_params,
-                                           astro_params=self.astro_params,
-                                           redshift_params=self.redshift_params,
-                                           z=self.z, dndz=self.dndz, ell=self.ell)
-            self.fisher_matrix = compute_Fisher_matrix(self.d_C_ell, self.data_covariance)
-        else:
-            self.fisher_matrix = fisher_from_input
-            self.d_C_ell = None
+        self.C_ell = get_Cell_data_vector(self.cosmo, self.z, self.dndz, self.A_IA, self.eta, ell=self.ell)
+        self.data_covariance = get_covariance(self.ell, self.C_ell,
+                                              self.n_bar, self.sigma_e,
+                                              f_sky=self.fsky, Delta_ell=self.Delta_ell)
+        self.SNR = compute_SNR(self.C_ell, self.data_covariance)
+        self.d_C_ell = compute_d_Cells(n_points=self.n_points,
+                                       cosmo_params=self.cosmo_params,
+                                       astro_params=self.astro_params,
+                                       redshift_params=self.redshift_params,
+                                       z=self.z, dndz=self.dndz, ell=self.ell)
+        self.fisher_matrix = compute_Fisher_matrix(self.d_C_ell, self.data_covariance)
 
         self.construct_parameter_lists()
 
@@ -672,11 +674,6 @@ class fisher_matrix(object):
                 figure-of-merit. The varied parameters are in its first axis and
                 the different shift values in its second axis.
         """
-        if self.fisher_from_input is not None:
-            raise ValueError('Cannot validate fisher matrix given from input.')
-        if self.cosmo_params is None:
-            raise ValueError('Cannot validate fisher matrix that has been copied, '
-                             'or that has no cosmology parameters.')
         if shifts is None:
             shifts = np.geomspace(1e-3, 1e-1, 10)
         if shift_parameters is None:
@@ -708,14 +705,16 @@ class fisher_matrix(object):
                     FoM_output[pi, i] = -1
                     continue
                 d_Cell_fiducial = self.d_C_ell.copy()
-                d_Cell_fiducial[:, pi, :] = d_Cell_shift[:, 0, :]
+                param_idx = np.where(self.parameters == p)[0][0]
+                d_Cell_fiducial[:, param_idx, :] = d_Cell_shift[:, 0, :]
 
-                fisher_shift = fisher_matrix(fisher_from_input=compute_Fisher_matrix(d_Cell_fiducial,
-                                                                                     self.data_covariance),
-                                             cosmo_params=self.cosmo_params,
-                                             astro_params=self.astro_params,
-                                             redshift_params=self.redshift_params)
-                try: fisher_shift.add_prior(self.priors[0], self.priors[1])
-                except: pass
+                fisher_shift = self.copy()
+                fisher_shift.d_C_ell = d_Cell_fiducial
+                if hasattr(self, 'priors'):
+                    fisher_shift.add_prior(*self.priors)
+                fisher_shift.fisher_matrix = compute_Fisher_matrix(fisher_shift.d_C_ell, self.data_covariance)
+                fisher_shift.covariance = np.linalg.inv(fisher_shift.fisher_matrix)
+                if hasattr(self, 'priors'):
+                    fisher_shift.add_prior(*self.priors)
                 FoM_output[pi, i] = fisher_shift.figure_of_merit(FoM_parameters)
         return FoM_output
