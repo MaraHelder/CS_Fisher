@@ -1,0 +1,16 @@
+name: CS_Fisher
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  - numpy
+  - scipy
+  - matplotlib
+  - pyccl
+  - h5py
+  - pyyaml
+  - jupyter
+  - jupyterlab
+  - notebook
+  - ipykernel

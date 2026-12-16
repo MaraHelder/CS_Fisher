@@ -68,7 +68,7 @@ def main(config):
     fm.add_prior(redshift_params['name'], scale_z)
 
     print(f'Writing output.')
-    IO.save_fisher_matrix(config, fm, 'fisher_matrix')
+    IO.save_fisher_matrix(fm, config.name, config.paths.output.fisher_matrix)
 
     # Fisher matrix validation
     print(f'Producing fisher matrix validation plot.')
@@ -77,7 +77,6 @@ def main(config):
     FoM_validation = fm.validate_fisher_matrix(shifts, FoM_parameters)
 
     print(f'Writing output.')
-    IO.save_fisher_matrix(config, fm, 'fisher_matrix')
     IO.save_fisher_matrix_validation(config, shifts, FoM_validation, 'validation_fisher_matrix')
 
 
