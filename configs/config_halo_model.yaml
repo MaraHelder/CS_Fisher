@@ -26,7 +26,7 @@ IA:
     a1h: 0.000675
     a2:
     b_TA:
-    eta:
+    eta: 0
     eta_2:
 
 derivatives:
@@ -38,18 +38,17 @@ derivatives:
         h: 0.002
         A_s: 0.002
         n_s: 0.002
-        w0: 0.002
-        wa: 0.002
         A_IA: 0.002
         a1h: 0.002
+        eta: 0.002
         logT_AGN: 0.002
         delta_z: 0.002
 
 ell_binning:
     cosmic_shear:
-        bin_start: 20
-        bin_end: 15001
-        N_bins: 20
+        bin_start: 100
+        bin_end: 3000
+        N_bins: 10
         ell_min: 100
         ell_max: 3000
 
